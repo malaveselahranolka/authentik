@@ -26,32 +26,34 @@ func (fe *FlowExecutor) solveChallenge_UserLogin(challenge *api.ChallengeTypes, 
 
 func (fe *FlowExecutor) solveChallenge_AuthenticatorValidate(challenge *api.ChallengeTypes, req api.ApiFlowsExecutorSolveRequest) (api.FlowChallengeResponseRequest, error) {
 	// We only support duo and code-based authenticators, check if that's allowed
-	var deviceChallenge *api.DeviceChallenge
-	inner := api.NewAuthenticatorValidationChallengeResponseRequest()
+	var duoChallenge, codeChallenge *api.DeviceChallenge
+	code := fe.getAnswer(StageAuthenticatorValidate)
 	for _, devCh := range challenge.AuthenticatorValidationChallenge.DeviceChallenges {
-		if devCh.DeviceClass == api.DEVICECLASSESENUM_DUO {
-			deviceChallenge = &devCh
-			devId, err := strconv.ParseInt(deviceChallenge.DeviceUid, 10, 32)
-			if err != nil {
-				return api.FlowChallengeResponseRequest{}, errors.New("failed to convert duo device id to int")
-			}
-			devId32 := int32(devId)
-			inner.SelectedChallenge = (*api.DeviceChallengeRequest)(deviceChallenge)
-			inner.Duo = &devId32
-		}
-		if devCh.DeviceClass == api.DEVICECLASSESENUM_STATIC ||
-			devCh.DeviceClass == api.DEVICECLASSESENUM_TOTP {
-			// Only use code-based devices if we have a code in the entered password,
-			// and we haven't selected a push device yet
-			if deviceChallenge == nil && fe.getAnswer(StageAuthenticatorValidate) != "" {
-				deviceChallenge = &devCh
-				inner.SelectedChallenge = (*api.DeviceChallengeRequest)(deviceChallenge)
-				code := fe.getAnswer(StageAuthenticatorValidate)
-				inner.Code = &code
+		switch devCh.DeviceClass {
+		case api.DEVICECLASSESENUM_DUO:
+			duoChallenge = &devCh
+		case api.DEVICECLASSESENUM_STATIC, api.DEVICECLASSESENUM_TOTP:
+			// Only use code-based devices if we have a code in the entered password
+			if codeChallenge == nil && code != "" {
+				codeChallenge = &devCh
 			}
 		}
 	}
-	if deviceChallenge == nil {
+	inner := api.NewAuthenticatorValidationChallengeResponseRequest()
+	switch {
+	// Prefer push devices, unless a code was explicitly given
+	case codeChallenge != nil && (duoChallenge == nil || fe.explicitCode):
+		inner.SelectedChallenge = (*api.DeviceChallengeRequest)(codeChallenge)
+		inner.Code = &code
+	case duoChallenge != nil:
+		devId, err := strconv.ParseInt(duoChallenge.DeviceUid, 10, 32)
+		if err != nil {
+			return api.FlowChallengeResponseRequest{}, errors.New("failed to convert duo device id to int")
+		}
+		devId32 := int32(devId)
+		inner.SelectedChallenge = (*api.DeviceChallengeRequest)(duoChallenge)
+		inner.Duo = &devId32
+	default:
 		return api.FlowChallengeResponseRequest{}, errors.New("no compatible authenticator class found")
 	}
 	return api.AuthenticatorValidationChallengeResponseRequestAsFlowChallengeResponseRequest(inner), nil

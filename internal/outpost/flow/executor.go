@@ -40,6 +40,9 @@ type FlowExecutor struct {
 
 	solvers map[StageComponent]SolverFunction
 
+	// Set when the authenticator code was given separately from the password
+	explicitCode bool
+
 	cip       string
 	api       *api.APIClient
 	flowSlug  string

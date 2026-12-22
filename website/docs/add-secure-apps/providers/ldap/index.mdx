@@ -164,3 +164,5 @@ When enabled, all users that bind to the LDAP provider should have a supported a
 For code-based authenticators, the code must be given as part of the bind/authentication password, separated by a semicolon.
 
 For example, for the password `example-password` and the MFA code `123456`, the input must be `example-password;123456`.
+
+If a user has both a Duo device and a TOTP or static authenticator, a code given in the password is used instead of sending a Duo push.

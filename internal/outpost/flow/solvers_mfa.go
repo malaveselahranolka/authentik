@@ -34,4 +34,5 @@ func (fe *FlowExecutor) SetSecrets(password string, mfaCodeBased bool) {
 	// extracted is a valid recovery code.
 	fe.Answers[StagePassword] = password[:idx]
 	fe.Answers[StageAuthenticatorValidate] = authenticator
+	fe.explicitCode = true
 }

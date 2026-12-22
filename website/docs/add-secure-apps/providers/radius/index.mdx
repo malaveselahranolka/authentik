@@ -43,7 +43,7 @@ When the setting is enabled:
 
 When the setting is disabled, the entire value, including semicolons, is passed unchanged to the password stage. The same value is also available to the authenticator validation stage, which allows a deliberately configured code-only flow. Disabling this setting does not skip an authenticator validation stage.
 
-Duo uses a push challenge rather than an appended code. For password-and-Duo flows, you can disable code-based support to preserve literal semicolons in passwords. Allow enough time in the RADIUS client's timeout for the user to approve the push.
+Duo uses a push challenge rather than an appended code. If a user has both a Duo device and a TOTP or static authenticator, an appended code is used instead of sending a Duo push. For password-and-Duo flows, you can disable code-based support to preserve literal semicolons in passwords. Allow enough time in the RADIUS client's timeout for the user to approve the push.
 
 ### Request attributes in policies
 
